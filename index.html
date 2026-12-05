@@ -91,6 +91,18 @@ a.tool:hover{border-color:var(--ink)}a.tool small,.tool small{display:block;font
 .legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--sub)}.legend i{display:inline-block;width:22px;height:14px;border:1px solid var(--line);vertical-align:-2px;margin-right:6px;border-radius:3px}
 .addf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) auto;gap:10px;align-items:end}
 @media(max-width:700px){.addf{grid-template-columns:minmax(0,1fr)}}
+.tool.proj{border-left-color:var(--blue)}
+.cta{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;background:var(--ink);color:var(--bg);text-decoration:none;border-radius:12px;padding:16px 20px}.cta b{font-size:20px}.cta span{opacity:.8}.cta:hover{filter:brightness(1.2)}
+.phead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.pname{font:800 clamp(24px,3vw,34px)/1.1 Manrope,system-ui,sans-serif!important;border:0!important;border-bottom:2px dashed var(--line)!important;border-radius:0!important;padding:4px 0!important;flex:1 1 300px;background:transparent!important}
+.dm{display:flex;gap:6px}.dm span{width:40px;height:40px;display:grid;place-items:center;border-radius:8px;font-weight:800;border:2px solid var(--c);color:var(--c)}.dm span.done{background:var(--c);color:#fff}.dm span.now{background:var(--yel);color:#101418;border-color:#101418}
+.subt{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);padding-bottom:6px}.subt button{flex:none;background:transparent;color:var(--ink);border:0;border-radius:8px;font-weight:600}.subt button.on{background:var(--ink);color:var(--bg)}
+table.ed td{padding:4px;text-align:left}table.ed th{text-align:left}table.ed input,table.ed select{min-height:38px;padding:6px 8px;min-width:120px;width:100%}table.ed input[type=date]{min-width:140px}table.ed select{min-width:70px}
+tr.late td{background:color-mix(in srgb,var(--red) 10%,transparent)}td.npr{font-weight:800;text-align:center}
+button.x{min-height:34px;padding:2px 10px;font-size:13px}
+.sipoc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.sipoc label{background:var(--panel);border-radius:10px;padding:10px}.sipoc .big{font-size:32px;font-weight:800;line-height:1}
+@media(max-width:820px){.sipoc{grid-template-columns:minmax(0,1fr)}}
+.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:700px){.six{grid-template-columns:minmax(0,1fr)}}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -101,7 +113,7 @@ a.tool:hover{border-color:var(--ink)}a.tool small,.tool small{display:block;font
 <header class="band">
  <div>
   <h1>Taller estadístico DMAIC</h1>
-  <p>Pegue o suba sus datos y obtenga gráficos de control, capacidad, normalidad, Pareto, estudios R&R y pruebas de hipótesis, con una guía breve de cómo leer cada resultado.</p>
+  <p>Gestione su proyecto DMAIC (acta, equipo, Gantt, SIPOC, Ishikawa, AMEF, plan de control) y analice sus datos: gráficos de control, capacidad, R&R, Pareto y pruebas de hipótesis, con una guía breve de cada resultado.</p>
  </div>
  <div class="who"><span class="dot" id="cloudDot"></span><span id="cloudTxt">Trabajando en este navegador</span></div>
 </header>
@@ -341,7 +353,7 @@ const nval=id=>{const v=val(id);return v===''||v===null?null:Number(v)};
 /* ---------- Vistas ---------- */
 const V={};
 const INFO={};
-V.indice={t:'Índice DMAIC',ph:'Mapa del curso'};V.datos={t:'Datos',ph:'Primer paso'};
+V.indice={t:'Índice DMAIC',ph:'Mapa del curso'};V.proy={t:'Proyectos',ph:'Gestión y Gantt'};V.datos={t:'Datos',ph:'Primer paso'};
 V.desc={t:'Descriptiva',ph:'Medir'};V.norm={t:'Normalidad',ph:'Medir'};V.ctrl={t:'Gráficos de control',ph:'Controlar'};V.cap={t:'Capacidad',ph:'Medir · Controlar'};
 V.pareto={t:'Pareto',ph:'Definir · Analizar'};V.box={t:'Diagrama de caja',ph:'Analizar'};V.ttest={t:'Pruebas t',ph:'Analizar · Mejorar'};V.anova={t:'ANOVA',ph:'Analizar · Mejorar'};V.reg={t:'Regresión',ph:'Analizar'};V.grr={t:'Sistema de medición',ph:'Medir'};
 let view='indice';
@@ -505,20 +517,146 @@ V.grr.run=()=>{const P=textCol(val('g_p')),O=textCol(val('g_o')),Yt=textCol(val(
 
 /* ---------- Índice DMAIC ---------- */
 const PH=[
- {k:'D',n:'Definir',o:'Delimitar el problema, el alcance y lo que el cliente considera crítico.',q:'¿Cuál es el problema y por qué importa?',e:'Acta del proyecto, SIPOC, CTQ, Y del proyecto.',t:[['c','Acta del proyecto (charter)','Problema, meta, alcance, equipo, beneficio'],['c','SIPOC','Proveedores, entradas, proceso, salidas, clientes'],['c','Voz del cliente → CTQ','Traducir necesidades en características medibles'],['a','Pareto','pareto','Priorizar el problema con datos'],['c','Mapa de proceso / VSM','Flujo actual, esperas y desperdicios']]},
+ {k:'D',n:'Definir',o:'Delimitar el problema, el alcance y lo que el cliente considera crítico.',q:'¿Cuál es el problema y por qué importa?',e:'Acta del proyecto, SIPOC, CTQ, Y del proyecto.',t:[['p','Acta del proyecto y equipo','acta','Problema, meta, alcance, roles'],['p','SIPOC','sipoc','Proveedores, entradas, proceso, salidas, clientes'],['p','Cronograma Gantt','crono','Tareas, responsables y fechas por fase'],['c','Voz del cliente → CTQ','Traducir necesidades en características medibles'],['a','Pareto','pareto','Priorizar el problema con datos'],['c','Mapa de proceso / VSM','Flujo actual, esperas y desperdicios']]},
  {k:'M',n:'Medir',o:'Confirmar que se mide bien y establecer la línea base del desempeño.',q:'¿Cómo se comporta hoy el proceso?',e:'Plan de datos, R&R aceptable, línea base y capacidad inicial.',t:[['c','Plan de recolección de datos','Qué, cómo, cuándo y quién mide'],['a','Sistema de medición (R&R)','grr','¿El instrumento distingue las partes?'],['a','Estadística descriptiva','desc','Centro, dispersión e histograma'],['a','Normalidad','norm','Anderson-Darling y gráfica de probabilidad'],['a','Gráficos de control (línea base)','ctrl','¿Es estable antes de mejorar?'],['a','Capacidad inicial','cap','Cp, Cpk, PPM y nivel sigma']]},
- {k:'A',n:'Analizar',o:'Identificar y comprobar con datos las causas raíz (las X que mueven la Y).',q:'¿Qué causa el problema?',e:'Causas raíz verificadas estadísticamente.',t:[['c','Diagrama de Ishikawa','Causas por 6M'],['c','5 porqués','Llegar a la causa raíz'],['a','Pareto de causas','pareto','Qué causas pesan más'],['a','Diagrama de caja','box','Comparar grupos de un vistazo'],['a','Pruebas t','ttest','¿Difieren dos grupos?'],['a','ANOVA + Tukey','anova','¿Difieren 3 o más grupos? ¿Cuáles?'],['a','Regresión y dispersión','reg','Cuánto influye X en Y'],['c','AMEF (FMEA)','Riesgo de cada modo de falla (NPR)']]},
+ {k:'A',n:'Analizar',o:'Identificar y comprobar con datos las causas raíz (las X que mueven la Y).',q:'¿Qué causa el problema?',e:'Causas raíz verificadas estadísticamente.',t:[['p','Diagrama de Ishikawa','ishi','Causas por 6M'],['p','5 porqués','porques','Llegar a la causa raíz'],['a','Pareto de causas','pareto','Qué causas pesan más'],['a','Diagrama de caja','box','Comparar grupos de un vistazo'],['a','Pruebas t','ttest','¿Difieren dos grupos?'],['a','ANOVA + Tukey','anova','¿Difieren 3 o más grupos? ¿Cuáles?'],['a','Regresión y dispersión','reg','Cuánto influye X en Y'],['p','AMEF (FMEA)','amef','Riesgo de cada modo de falla (NPR)']]},
  {k:'I',n:'Mejorar',o:'Diseñar, probar e implementar soluciones a las causas raíz.',q:'¿Qué cambio lo resuelve y cómo lo probamos?',e:'Solución piloteada con mejora demostrada.',t:[['c','Lluvia de ideas y matriz de selección','Generar y priorizar soluciones'],['c','Diseño de experimentos (DOE)','Encontrar la mejor combinación de X'],['c','Poka-yoke','Prevenir el error en su origen'],['c','Prueba piloto','Probar en pequeño antes de escalar'],['a','Prueba t pareada (antes/después)','ttest','¿La mejora es real?'],['a','Capacidad después de la mejora','cap','Comparar contra la línea base']]},
- {k:'C',n:'Controlar',o:'Sostener la ganancia y entregar el proceso al dueño.',q:'¿Cómo evitamos volver atrás?',e:'Plan de control, procedimientos y cierre del proyecto.',t:[['a','Gráficos de control','ctrl','Vigilar el proceso mejorado'],['a','Capacidad de seguimiento','cap','Confirmar que la mejora se mantiene'],['c','Plan de control','Qué se mide, límites, frecuencia, responsable'],['c','Procedimientos estándar y plan de reacción','Qué hacer ante una señal'],['c','Cierre y lecciones aprendidas','Beneficio validado y traspaso']]}];
+ {k:'C',n:'Controlar',o:'Sostener la ganancia y entregar el proceso al dueño.',q:'¿Cómo evitamos volver atrás?',e:'Plan de control, procedimientos y cierre del proyecto.',t:[['a','Gráficos de control','ctrl','Vigilar el proceso mejorado'],['a','Capacidad de seguimiento','cap','Confirmar que la mejora se mantiene'],['p','Plan de control','control','Qué se mide, límites, frecuencia, responsable'],['c','Procedimientos estándar y plan de reacción','Qué hacer ante una señal'],['p','Seguimiento y cierre','resumen','Avance, vencidas y carga por responsable']]}];
 let MYT=store.get('mytools')||[];
-V.indice.run=()=>{const tool=x=>x[0]==='a'?`<a class="tool app" href="#${x[2]}">${esc(x[1])}<small>${esc(x[3])}</small></a>`:`<div class="tool con">${esc(x[1])}<small>${esc(x[2])}</small></div>`;
+V.indice.run=()=>{const tool=x=>x[0]==='p'?`<a class="tool app proj" href="#proy" data-sub="${x[2]}">${esc(x[1])}<small>${esc(x[3])}</small></a>`:x[0]==='a'?`<a class="tool app" href="#${x[2]}">${esc(x[1])}<small>${esc(x[3])}</small></a>`:`<div class="tool con">${esc(x[1])}<small>${esc(x[2])}</small></div>`;
  const mine=k=>MYT.map((m,i)=>[m,i]).filter(([m])=>m.f===k).map(([m,i])=>`<div class="tool mine"><button class="ghost x" data-rm="${i}" aria-label="Quitar">Quitar</button>${esc(m.n)}${m.d?`<small>${esc(m.d)}</small>`:''}</div>`).join('');
- return{html:`<div class="legend"><span><i style="border-left:5px solid var(--ink)"></i>En esta herramienta: toque para abrir</span><span><i style="border-style:dashed"></i>Herramienta conceptual (se hace en papel, Excel o en equipo)</span><span><i style="border-left:5px solid var(--yel)"></i>Agregada por usted</span></div>
+ return{html:`<a class="cta" href="#proy"><b>Gestione su proyecto DMAIC</b><span>${PROJ.length?`${PROJ.length} ${PROJ.length===1?'proyecto':'proyectos'} en este navegador · abrir`:'Cree un proyecto con acta, equipo, cronograma Gantt, SIPOC, Ishikawa, AMEF y plan de control'}</span></a><div class="legend"><span><i style="border-left:5px solid var(--ink)"></i>Análisis de datos: toque para abrir</span><span><i style="border-left:5px solid var(--blue)"></i>Dentro de su proyecto</span><span><i style="border-style:dashed"></i>Herramienta conceptual (se hace en papel, Excel o en equipo)</span><span><i style="border-left:5px solid var(--yel)"></i>Agregada por usted</span></div>
  <div class="phases">${PH.map(p=>`<div class="ph"><header><b>${p.k}</b><span>${p.n}</span></header><p class="q">${p.q}</p><p>${p.o}</p>${p.t.map(tool).join('')}${mine(p.k)}<p class="note"><b>Entregables:</b> ${p.e}</p></div>`).join('')}</div>
  <h3>Clasificar otra herramienta</h3><form class="addf" id="addT"><label>Herramienta<input type="text" id="tn" required maxlength="60" placeholder="Ej.: Matriz causa-efecto"></label><label>Fase<select id="tf">${PH.map(p=>`<option value="${p.k}">${p.n}</option>`).join('')}</select></label><label>Para qué sirve (opcional)<input type="text" id="td" maxlength="90"></label><button type="submit">Agregar</button></form>
  <p class="note">Las herramientas que agregue se guardan en este navegador.</p>`,
- after:()=>{$('#addT').onsubmit=e=>{e.preventDefault();const n=$('#tn').value.trim();if(!n)return;MYT.push({n,f:$('#tf').value,d:$('#td').value.trim()});store.set('mytools',MYT);renderOut();toast('Herramienta clasificada')};
+ after:()=>{$('#out').querySelectorAll('a[data-sub]').forEach(l=>l.onclick=()=>{SUB=l.dataset.sub;store.set('proySub',SUB)});$('#addT').onsubmit=e=>{e.preventDefault();const n=$('#tn').value.trim();if(!n)return;MYT.push({n,f:$('#tf').value,d:$('#td').value.trim()});store.set('mytools',MYT);renderOut();toast('Herramienta clasificada')};
   $('#out').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{MYT.splice(+b.dataset.rm,1);store.set('mytools',MYT);renderOut()})}}};
+
+
+/* ---------- Proyectos DMAIC ---------- */
+const PHN={D:'Definir',M:'Medir',A:'Analizar',I:'Mejorar',C:'Controlar'},PHK=['D','M','A','I','C'];
+const PHC={D:'#5b6672',M:'#1f5fbf',A:'#b06d00',I:'#1f9d55',C:'#7a3db8'};
+const rid=()=>Math.random().toString(36).slice(2,9);
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayS=()=>ds(new Date());
+const pd=s=>{if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const fD=s=>{const d=pd(s);return d?d.toLocaleDateString('es-CR',{day:'numeric',month:'short'}):'—'};
+const ROLES=['Patrocinador','Champion','Dueño del proceso','Black Belt','Green Belt','Yellow Belt','Experto del proceso','Miembro del equipo'];
+const TPL={D:[['Acta del proyecto (charter)',4],['SIPOC',3],['Voz del cliente y CTQ',4],['Revisión de fase Definir (tollgate)',1]],
+ M:[['Plan de recolección de datos',3],['Estudio R&R del sistema de medición',4],['Línea base: estabilidad y capacidad',5],['Revisión de fase Medir (tollgate)',1]],
+ A:[['Ishikawa y 5 porqués',4],['Verificar causas con datos (pruebas, ANOVA, regresión)',6],['AMEF',3],['Revisión de fase Analizar (tollgate)',1]],
+ I:[['Generar y seleccionar soluciones',4],['Prueba piloto',8],['Validar la mejora (antes / después)',4],['Revisión de fase Mejorar (tollgate)',1]],
+ C:[['Plan de control',3],['Estandarizar procedimientos (SOP)',4],['Cierre, beneficios y entrega al dueño',3],['Revisión de fase Controlar (tollgate)',1]]};
+let PROJ=store.get('proyectos')||[],CUR=store.get('proyActual'),SUB=store.get('proySub')||'resumen',pTimer=null;
+const curP=()=>PROJ.find(p=>p.id===CUR)||null;
+const saveP=()=>{clearTimeout(pTimer);pTimer=setTimeout(()=>store.set('proyectos',PROJ),300)};
+function newProject(nombre){let d=todayS();const t=[];PHK.forEach(k=>TPL[k].forEach(([n,dur])=>{t.push({id:rid(),f:k,n,resp:'',ini:d,fin:addD(d,dur-1),est:'p'});d=addD(d,dur)}));
+ const p={id:rid(),nombre:nombre||'Proyecto DMAIC',creado:Date.now(),acta:{problema:'',meta:'',alcance:'',ctq:'',beneficio:'',patrocinador:'',lider:'',dueno:'',ini:todayS(),fin:addD(d,-1)},equipo:[{n:'',rol:'Black Belt',c:''}],tareas:t,
+  sipoc:{S:'',I:'',P:'',O:'',C:''},ishi:{efecto:'',c:{Método:'',Máquina:'',Material:'','Mano de obra':'',Medición:'','Medio ambiente':''}},porques:{problema:'',w:['','','','',''],raiz:'',accion:''},amef:[],control:[]};
+ PROJ.push(p);CUR=p.id;store.set('proyActual',CUR);store.set('proyectos',PROJ);return p}
+const late=t=>t.est!=='h'&&pd(t.fin)&&pd(t.fin)<pd(todayS());
+const stats=p=>{const by={};PHK.forEach(k=>{const ts=p.tareas.filter(t=>t.f===k);by[k]={n:ts.length,h:ts.filter(t=>t.est==='h').length}});const tot=p.tareas.length,h=p.tareas.filter(t=>t.est==='h').length;
+ const cur=PHK.find(k=>by[k].h<by[k].n)||'C';return{by,pct:tot?Math.round(100*h/tot):0,cur,late:p.tareas.filter(late)}};
+
+V.proy.panel=()=>{const p=curP();return`<h2>Mis proyectos</h2>
+ <div class="list">${PROJ.length?PROJ.map(x=>`<div class="item"><div><b>${esc(x.nombre)}</b><span>${stats(x).pct} % · fase ${PHN[stats(x).cur]}</span></div><div class="row"><button class="ghost" data-pj="${esc(x.id)}" ${x.id===CUR?'disabled':''}>${x.id===CUR?'Abierto':'Abrir'}</button></div></div>`).join(''):'<p class="note">Aún no hay proyectos.</p>'}</div>
+ <label>Nombre del proyecto nuevo<input type="text" id="pj_new" maxlength="80" placeholder="Ej.: Reducir defectos de pintura"></label><button id="pj_create">Crear proyecto</button>
+ <h2 style="margin-top:6px">Compartir con el equipo</h2>
+ <p class="note">Los proyectos se guardan en este navegador. Para trabajar en equipo, descargue el archivo del proyecto y envíelo; quien lo importe tendrá una copia y podrá devolverle la versión actualizada.</p>
+ ${p?`<button class="ghost" id="pj_exp">Descargar proyecto (.json)</button>`:''}
+ <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Importar proyecto<input type="file" id="pj_imp" accept=".json,application/json" hidden></label>
+ ${p?`<button class="ghost" id="pj_del">Eliminar este proyecto</button>`:''}`};
+const SUBS=[['resumen','Resumen'],['acta','Acta y equipo'],['crono','Cronograma'],['sipoc','SIPOC'],['ishi','Ishikawa'],['porques','5 porqués'],['amef','AMEF'],['control','Plan de control']];
+const ta=(p,lab,rows=3,ph='')=>`<label>${lab}<textarea data-p="${p}" rows="${rows}" style="min-height:0;font:16px/1.45 Manrope,system-ui,sans-serif" placeholder="${esc(ph)}">${esc(getP(p)??'')}</textarea></label>`;
+const ti=(p,lab,type='text',ph='')=>`<label>${lab}<input type="${type}" data-p="${p}" value="${esc(getP(p)??'')}" placeholder="${esc(ph)}"></label>`;
+function getP(path){let o=curP();for(const k of path.split('.')){if(o==null)return null;o=o[k]}return o}
+function setP(path,v){const ks=path.split('.');let o=curP();ks.slice(0,-1).forEach(k=>o=o[k]);o[ks[ks.length-1]]=v}
+const cell=(a,i,f,v,type='text',extra='')=>`<input type="${type}" data-a="${a}" data-i="${i}" data-f="${f}" value="${esc(v??'')}" ${extra}>`;
+const people=p=>[...new Set([...p.equipo.map(e=>e.n),p.acta.lider,p.acta.patrocinador,p.acta.dueno].filter(Boolean))];
+
+V.proy.run=()=>{const p=curP();
+ if(!p)return{html:keyBox('Nuevo proyecto','Cree su proyecto en el panel: se arma con las cinco fases DMAIC, 20 tareas sugeridas con fechas y las revisiones de fase. Luego asigna responsables y ajusta tiempos.')+
+  `<div class="phases">${PHK.map(k=>`<div class="ph" style="border-top-color:${PHC[k]}"><header><b>${k}</b><span>${PHN[k]}</span></header>${TPL[k].map(([n,d])=>`<div class="tool con">${esc(n)}<small>${d} ${d>1?'días':'día'}</small></div>`).join('')}</div>`).join('')}</div>`};
+ const st=stats(p);let body='',after=null;
+ if(SUB==='resumen'){const up=p.tareas.filter(t=>t.est!=='h'&&!late(t)&&pd(t.ini)&&pd(t.ini)<=pd(addD(todayS(),14))).sort((a,b)=>a.ini<b.ini?-1:1);const load={};p.tareas.filter(t=>t.est!=='h').forEach(t=>{const r=t.resp||'Sin asignar';load[r]=(load[r]||0)+1});
+  body=keyBox(`${st.pct} % de avance`,`Fase actual: <b>${PHN[st.cur]}</b>. ${st.late.length?`<span class="err">${st.late.length} ${st.late.length===1?'tarea vencida':'tareas vencidas'}.</span>`:'Sin tareas vencidas.'} Fecha meta de cierre: ${fD(p.acta.fin)}.`)+
+  `<div class="bars">${PHK.map(k=>{const b=st.by[k],pc=b.n?100*b.h/b.n:0;return`<div class="bar"><span><b>${k}</b> ${PHN[k]}</span><div><i style="width:${pc}%;background:${PHC[k]};opacity:.85"></i><em style="${pc>40?'color:#fff':''}">${b.h} de ${b.n} tareas</em></div><div><em>${(()=>{const ts=p.tareas.filter(t=>t.f===k&&pd(t.ini));if(!ts.length)return'—';const a=ts.map(t=>t.ini).sort()[0],z=ts.map(t=>t.fin).sort().pop();return fD(a)+' – '+fD(z)})()}</em></div></div>`}).join('')}</div>`+
+  `<h3>Tareas vencidas</h3>`+(st.late.length?tbl(['Tarea','Fase','Responsable','Debió terminar'],st.late.map(t=>[esc(t.n),PHN[t.f],esc(t.resp||'Sin asignar'),{c:'bad',v:fD(t.fin)}]),'stack'):'<p class="note">Ninguna.</p>')+
+  `<h3>Próximas dos semanas</h3>`+(up.length?tbl(['Tarea','Fase','Responsable','Inicio','Fin'],up.map(t=>[esc(t.n),PHN[t.f],esc(t.resp||'Sin asignar'),fD(t.ini),fD(t.fin)]),'stack'):'<p class="note">No hay tareas que inicien en los próximos 14 días.</p>')+
+  `<h3>Carga pendiente por responsable</h3>`+tbl(['Responsable','Tareas pendientes'],Object.entries(load).sort((a,b)=>b[1]-a[1]).map(([r,n])=>[esc(r),n]))+copyBtn}
+ else if(SUB==='acta'){body=`<div class="two">${ta('acta.problema','Planteamiento del problema',4,'Qué pasa, dónde, desde cuándo y cuánto cuesta')}${ta('acta.meta','Meta (SMART)',4,'Reducir X de A a B para fecha')}</div><div class="two">${ta('acta.alcance','Alcance (qué incluye y qué no)',3)}${ta('acta.ctq','Y del proyecto / CTQ',3,'Métrica que mide el éxito')}</div>${ta('acta.beneficio','Beneficio esperado (financiero y para el cliente)',2)}
+  <div class="two">${ti('acta.patrocinador','Patrocinador')}${ti('acta.lider','Líder del proyecto')}</div><div class="two">${ti('acta.dueno','Dueño del proceso')}<div class="two">${ti('acta.ini','Inicio','date')}${ti('acta.fin','Cierre meta','date')}</div></div>
+  <h3>Equipo</h3><datalist id="roles">${ROLES.map(r=>`<option value="${r}">`).join('')}</datalist><div class="scroll"><table class="ed"><thead><tr><th>Nombre</th><th>Rol</th><th>Contacto</th><th></th></tr></thead><tbody>${p.equipo.map((e,i)=>`<tr><td>${cell('equipo',i,'n',e.n,'text','placeholder="Nombre"')}</td><td>${cell('equipo',i,'rol',e.rol,'text','list="roles"')}</td><td>${cell('equipo',i,'c',e.c,'text','placeholder="Correo o teléfono"')}</td><td><button class="ghost x" data-rm="equipo:${i}">Quitar</button></td></tr>`).join('')}</tbody></table></div><div class="row"><button class="ghost" data-add="equipo">Agregar integrante</button></div>`}
+ else if(SUB==='crono'){const ppl=people(p);const order=[...p.tareas].map((t,i)=>[t,i]).sort((a,b)=>PHK.indexOf(a[0].f)-PHK.indexOf(b[0].f)||(a[0].ini||'').localeCompare(b[0].ini||''));
+  body=keyBox(`${p.tareas.length} tareas`,`${st.late.length?`<span class="err">${st.late.length} vencidas.</span> `:''}Cambie fechas, responsables o estado en la tabla: el diagrama se actualiza solo. Las barras rojas están vencidas.`)+`<div class="fig" id="gantt"></div>
+  <datalist id="ppl">${ppl.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <div class="scroll"><table class="ed"><thead><tr><th>Fase</th><th>Tarea</th><th>Responsable</th><th>Inicio</th><th>Fin</th><th>Estado</th><th></th></tr></thead><tbody>${order.map(([t,i])=>`<tr class="${late(t)?'late':''}"><td><select data-a="tareas" data-i="${i}" data-f="f">${PHK.map(k=>`<option value="${k}" ${k===t.f?'selected':''}>${k}</option>`).join('')}</select></td><td>${cell('tareas',i,'n',t.n,'text','style="min-width:280px"')}</td><td>${cell('tareas',i,'resp',t.resp,'text','list="ppl" placeholder="Asignar"')}</td><td>${cell('tareas',i,'ini',t.ini,'date')}</td><td>${cell('tareas',i,'fin',t.fin,'date')}</td><td><select data-a="tareas" data-i="${i}" data-f="est">${[['p','Pendiente'],['c','En curso'],['h','Hecha']].map(([v,l])=>`<option value="${v}" ${v===t.est?'selected':''}>${l}</option>`).join('')}</select></td><td><button class="ghost x" data-rm="tareas:${i}">Quitar</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="row"><button class="ghost" data-add="tareas">Agregar tarea</button><span class="note">Los responsables se sugieren a partir del equipo registrado en el acta.</span></div>`;
+  after=()=>gantt($('#gantt'),p)}
+ else if(SUB==='sipoc'){const L=[['S','Proveedores','Quién entrega las entradas'],['I','Entradas','Materiales, información'],['P','Proceso','4 a 7 pasos de alto nivel'],['O','Salidas','Producto o servicio'],['C','Clientes','Quién recibe las salidas']];
+  body=`<p class="note">Un elemento por línea. El SIPOC delimita el proceso al inicio del proyecto: dónde empieza, dónde termina y quién participa.</p><div class="sipoc">${L.map(([k,n,h])=>`<label><span class="big">${k}</span>${n}<textarea data-p="sipoc.${k}" rows="8" placeholder="${esc(h)}" style="font:15px/1.5 Manrope,system-ui,sans-serif">${esc(p.sipoc[k])}</textarea></label>`).join('')}</div>`}
+ else if(SUB==='ishi'){body=ti('ishi.efecto','Efecto (problema)','text','Ej.: Rayones en la pintura')+`<div class="fig" id="fish" style="min-height:440px"></div><p class="note">Una causa por línea en cada categoría (6M). Luego verifique con datos las más probables en la pestaña de análisis correspondiente.</p><div class="six">${Object.keys(p.ishi.c).map(k=>`<label>${k}<textarea data-p="ishi.c.${k}" rows="4" style="min-height:0;font:15px/1.45 Manrope,system-ui,sans-serif">${esc(p.ishi.c[k])}</textarea></label>`).join('')}</div>`;after=()=>fishbone($('#fish'),p)}
+ else if(SUB==='porques'){body=ti('porques.problema','Problema','text','Describa el síntoma observado')+p.porques.w.map((w,i)=>`<label>${i+1}. ¿Por qué?<input type="text" data-p="porques.w.${i}" value="${esc(w)}"></label>`).join('')+`<div class="two">${ta('porques.raiz','Causa raíz',2)}${ta('porques.accion','Acción para eliminarla',2)}</div><p class="note">Pregunte "¿por qué?" hasta llegar a una causa sobre la que se pueda actuar; suelen bastar cinco. Si una respuesta tiene varias causas, abra otra rama en el Ishikawa.</p>`}
+ else if(SUB==='amef'){const rows=p.amef.map((r,i)=>[r,i]);const n=r=>(+r.s||0)*(+r.o||0)*(+r.d||0);
+  body=keyBox(p.amef.length?`NPR máx. ${Math.max(...p.amef.map(n))}`:'AMEF',`NPR = Severidad × Ocurrencia × Detección (cada una de 1 a 10). Priorice NPR altos y cualquier severidad de 9 o 10, aunque el NPR sea bajo.`)+
+  `<div class="scroll"><table class="ed"><thead><tr><th>Paso / función</th><th>Modo de falla</th><th>Efecto</th><th>S</th><th>Causa</th><th>O</th><th>Control actual</th><th>D</th><th>NPR</th><th>Acción recomendada</th><th>Responsable</th><th></th></tr></thead><tbody>${rows.map(([r,i])=>`<tr><td>${cell('amef',i,'paso',r.paso)}</td><td>${cell('amef',i,'modo',r.modo)}</td><td>${cell('amef',i,'efecto',r.efecto)}</td><td>${cell('amef',i,'s',r.s,'number','min="1" max="10" style="width:64px"')}</td><td>${cell('amef',i,'causa',r.causa)}</td><td>${cell('amef',i,'o',r.o,'number','min="1" max="10" style="width:64px"')}</td><td>${cell('amef',i,'ctl',r.ctl)}</td><td>${cell('amef',i,'d',r.d,'number','min="1" max="10" style="width:64px"')}</td><td class="npr ${n(r)>=100||+r.s>=9?'bad':''}" data-npr="${i}">${n(r)||''}</td><td>${cell('amef',i,'acc',r.acc)}</td><td>${cell('amef',i,'resp',r.resp)}</td><td><button class="ghost x" data-rm="amef:${i}">Quitar</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="row"><button class="ghost" data-add="amef">Agregar modo de falla</button><button class="ghost" id="pj_sort">Ordenar por NPR</button></div>`}
+ else if(SUB==='control'){const tools=['Gráfico I-MR','Gráfico X̄-R','Gráfico X̄-S','Gráfico p / np','Gráfico c / u','Lista de verificación','Poka-yoke','Auditoría'];
+  body=`<p class="note">Una fila por cada característica que debe vigilarse para que la mejora se sostenga. El dueño del proceso lo usa después del cierre.</p><datalist id="ctools">${tools.map(t=>`<option value="${t}">`).join('')}</datalist><div class="scroll"><table class="ed"><thead><tr><th>Paso del proceso</th><th>Característica (X o Y)</th><th>Especificación / meta</th><th>Método de medición</th><th>Muestra y frecuencia</th><th>Herramienta de control</th><th>Responsable</th><th>Plan de reacción</th><th></th></tr></thead><tbody>${p.control.map((r,i)=>`<tr>${['paso','car','esp','met','frec','her','resp','reac'].map(f=>`<td>${cell('control',i,f,r[f],'text',f==='her'?'list="ctools"':'')}</td>`).join('')}<td><button class="ghost x" data-rm="control:${i}">Quitar</button></td></tr>`).join('')}</tbody></table></div><div class="row"><button class="ghost" data-add="control">Agregar fila</button></div>`}
+ const head=`<div id="pw"><div class="phead"><input type="text" class="pname" data-p="nombre" value="${esc(p.nombre)}" aria-label="Nombre del proyecto"><div class="dm">${PHK.map(k=>{const b=st.by[k];const s=b.n&&b.h===b.n?'done':k===st.cur?'now':'';return`<span class="${s}" style="--c:${PHC[k]}" title="${PHN[k]}: ${b.h} de ${b.n}">${k}</span>`}).join('')}</div></div>
+  <nav class="subt">${SUBS.map(([k,l])=>`<button type="button" class="${k===SUB?'on':''}" data-sub="${k}">${l}</button>`).join('')}</nav>${body}</div>`;
+ return{html:head,after:()=>{bindProj();after&&after()}}};
+
+function bindProj(){const w=$('#pw');if(!w)return;const p=curP();
+ const upd=el=>{let v=el.value;if(el.type==='number')v=el.value===''?'':Math.max(1,Math.min(10,Math.round(+el.value)));if(el.dataset.a){p[el.dataset.a][+el.dataset.i][el.dataset.f]=v}else setP(el.dataset.p,v);saveP();return v};
+ w.addEventListener('input',e=>{const el=e.target;if(!el.dataset.p&&!el.dataset.a)return;upd(el);
+  if(el.dataset.a==='amef'){const r=p.amef[+el.dataset.i],n=(+r.s||0)*(+r.o||0)*(+r.d||0),c=w.querySelector(`[data-npr="${el.dataset.i}"]`);if(c){c.textContent=n||'';c.classList.toggle('bad',n>=100||+r.s>=9)}}
+  if(SUB==='ishi')fishbone($('#fish'),p)});
+ w.addEventListener('change',e=>{const el=e.target;if(!el.dataset.a&&!el.dataset.p)return;upd(el);if(el.dataset.a==='tareas'&&['ini','fin','est','f'].includes(el.dataset.f)){if(el.dataset.f==='ini'&&p.tareas[+el.dataset.i].fin<el.value)p.tareas[+el.dataset.i].fin=el.value;store.set('proyectos',PROJ);renderOut();renderPanel()}
+  if(el.dataset.p==='nombre')renderPanel()});
+ w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sub){SUB=b.dataset.sub;store.set('proySub',SUB);renderOut();return}
+  if(b.dataset.add){const a=b.dataset.add,t=todayS();p[a].push(a==='tareas'?{id:rid(),f:stats(p).cur,n:'Nueva tarea',resp:'',ini:t,fin:addD(t,2),est:'p'}:a==='equipo'?{n:'',rol:'Miembro del equipo',c:''}:a==='amef'?{s:'',o:'',d:''}:{});store.set('proyectos',PROJ);renderOut();return}
+  if(b.dataset.rm){const[a,i]=b.dataset.rm.split(':');p[a].splice(+i,1);store.set('proyectos',PROJ);renderOut();return}
+  if(b.id==='pj_sort'){p.amef.sort((x,y)=>(+y.s||0)*(+y.o||0)*(+y.d||0)-(+x.s||0)*(+x.o||0)*(+x.d||0));store.set('proyectos',PROJ);renderOut()}})}
+
+$('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.pj){CUR=b.dataset.pj;store.set('proyActual',CUR);renderPanel();renderOut()}
+ else if(b.id==='pj_create'){newProject(($('#pj_new').value||'').trim());SUB='resumen';store.set('proySub',SUB);renderPanel();renderOut();toast('Proyecto creado con la plantilla DMAIC')}
+ else if(b.id==='pj_exp'){const p=curP();saveFile(slug(p.nombre)+'.json',JSON.stringify({tipo:'proyecto-dmaic',version:1,proyecto:p},null,1)).then(()=>toast('Archivo del proyecto listo'),dlErr)}
+ else if(b.id==='pj_del'){if(b.dataset.sure){PROJ=PROJ.filter(p=>p.id!==CUR);CUR=PROJ[0]?.id||null;store.set('proyectos',PROJ);store.set('proyActual',CUR);renderPanel();renderOut();toast('Proyecto eliminado')}else{b.dataset.sure=1;b.textContent='¿Seguro? Toque otra vez para eliminar';b.classList.remove('ghost')}}});
+$('#panel').addEventListener('change',async e=>{if(e.target.id!=='pj_imp')return;const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const p=j&&j.proyecto;if(!p||!Array.isArray(p.tareas)||!p.acta)throw 0;
+ const base=newProject('x');PROJ.pop();const q=Object.assign(base,p,{id:rid()});['equipo','tareas','amef','control'].forEach(k=>{if(!Array.isArray(q[k]))q[k]=[]});q.nombre=String(q.nombre||'Proyecto importado');
+ const ex=PROJ.findIndex(x=>x.nombre===q.nombre);if(ex>=0)q.nombre+=' (importado)';PROJ.push(q);CUR=q.id;store.set('proyectos',PROJ);store.set('proyActual',CUR);renderPanel();renderOut();toast('Proyecto importado')}catch(err){toast('El archivo no es un proyecto válido')}});
+
+function gantt(el,p){const ts=p.tareas.filter(t=>pd(t.ini)&&pd(t.fin)).sort((a,b)=>PHK.indexOf(a.f)-PHK.indexOf(b.f)||a.ini.localeCompare(b.ini));if(!ts.length){el.innerHTML='<p class="note">Agregue fechas a las tareas para ver el diagrama.</p>';return}
+ const rh=26,top=34;el.style.height=(top+ts.length*rh+16)+'px';el.style.minHeight='0';
+ el._draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(W<200)return;const narrow=W<600,L=narrow?Math.min(150,W*.42):Math.min(300,W*.34),R=W-12;
+  const t0=pd(ts.map(t=>t.ini).sort()[0]),t1=pd(ts.map(t=>t.fin).sort().pop());t1.setDate(t1.getDate()+1);const span=Math.max(1,(t1-t0)/864e5);
+  const sx=d=>L+(d-t0)/864e5/span*(R-L);let g='';
+  const tick=new Date(t0);const weekly=span<70;if(weekly){tick.setDate(tick.getDate()-((tick.getDay()+6)%7))}else tick.setDate(1);
+  while(tick<=t1){if(tick>=t0){const x=sx(tick);g+=`<line class="gl" x1="${x}" x2="${x}" y1="${top-6}" y2="${H}"/><text x="${x+3}" y="${top-12}">${esc(tick.toLocaleDateString('es-CR',weekly?{day:'numeric',month:'short'}:{month:'short'}))}</text>`}
+   if(weekly)tick.setDate(tick.getDate()+(narrow?14:7));else tick.setMonth(tick.getMonth()+1)}
+  let lastF='';ts.forEach((t,i)=>{const y=top+i*rh;if(t.f!==lastF){g+=`<line x1="0" x2="${R}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;lastF=t.f}
+   const mx=Math.floor((L-26)/7.2),nm=t.n.length>mx?t.n.slice(0,mx-1)+'…':t.n;
+   g+=`<rect x="0" y="${y+5}" width="18" height="16" rx="3" fill="${PHC[t.f]}"/><text x="9" y="${y+17}" text-anchor="middle" style="fill:#fff;stroke:none;font-weight:700;font-size:11px">${t.f}</text><text x="24" y="${y+17}">${esc(nm)}</text>`;
+   const a=sx(pd(t.ini)),e=new Date(pd(t.fin));e.setDate(e.getDate()+1);const b=Math.max(a+4,sx(e)),lt=late(t);
+   g+=`<rect x="${a}" y="${y+5}" width="${b-a}" height="16" rx="3" fill="${lt?'var(--red)':PHC[t.f]}" opacity="${t.est==='h'?.35:t.est==='c'?.95:.7}"><title>${esc(t.n)} · ${esc(t.resp||'Sin asignar')} · ${fD(t.ini)} a ${fD(t.fin)}</title></rect>`;
+   if(t.est==='h')g+=`<text x="${b+4}" y="${y+17}" style="fill:var(--sub)">✓</text>`;else if(!narrow&&t.resp)g+=`<text x="${Math.min(b+5,R-90)}" y="${y+17}" style="fill:var(--sub)">${esc(t.resp.slice(0,14))}</text>`});
+  const today=pd(todayS());if(today>=t0&&today<=t1){const x=sx(today);g+=`<line x1="${x}" x2="${x}" y1="${top-6}" y2="${H}" stroke="var(--red)" stroke-dasharray="4 3" stroke-width="1.5"/><text x="${x+3}" y="${H-4}" style="fill:var(--red);font-weight:700">Hoy</text>`}
+  el.innerHTML=`<svg role="img" aria-label="Diagrama de Gantt">${g}</svg>`};RO.observe(el);el._draw()}
+
+function fishbone(el,p){if(!el)return;el._draw=()=>{const W=el.clientWidth,H=el.clientHeight;if(W<200)return;const narrow=W<600,hw=narrow?96:170,sy=H/2,x0=14,xh=W-hw-8;
+ const cats=Object.keys(p.ishi.c),seg=(xh-x0)/3.2;let g=`<line x1="${x0}" x2="${xh}" y1="${sy}" y2="${sy}" stroke="var(--ink)" stroke-width="3"/><path d="M${xh-12},${sy-8}L${xh},${sy}L${xh-12},${sy+8}" fill="var(--ink)"/>`;
+ const ef=(p.ishi.efecto||'Efecto').trim(),words=ef.split(/\s+/),lines=[];let ln='';const cw=Math.floor((hw-16)/7.5);words.forEach(w=>{if((ln+' '+w).trim().length>cw){if(ln)lines.push(ln);ln=w}else ln=(ln+' '+w).trim()});if(ln)lines.push(ln);
+ const lh=17,bh=Math.max(48,lines.length*lh+16);g+=`<rect x="${xh+2}" y="${sy-bh/2}" width="${hw}" height="${bh}" rx="6" fill="var(--yel)"/>`+lines.slice(0,6).map((l,i)=>`<text x="${xh+2+hw/2}" y="${sy-bh/2+22+i*lh}" text-anchor="middle" style="fill:#101418;stroke:none;font-weight:700">${esc(l)}</text>`).join('');
+ cats.forEach((c,i)=>{const up=i<3,col=i%3,xb=x0+seg*(col+1)+seg*.15,ye=up?34:H-24,xe=xb-(sy-34)*.45;
+  g+=`<line x1="${xe}" x2="${xb}" y1="${ye}" y2="${sy}" stroke="var(--ink)" stroke-width="2"/><text x="${xe}" y="${up?ye-10:ye+18}" text-anchor="middle" style="font-weight:800">${c}</text>`;
+  const cs=(p.ishi.c[c]||'').split('\n').map(s=>s.trim()).filter(Boolean),n=Math.min(cs.length,narrow?4:6),mc=Math.floor((seg*.9)/7);
+  cs.slice(0,n).forEach((s,j)=>{const f=(j+1)/(n+1),y=ye+(sy-ye)*f,x=xe+(xb-xe)*f;g+=`<line x1="${x}" x2="${x+10}" y1="${y}" y2="${y}" stroke="var(--sub)"/><text x="${x+13}" y="${y+4}" style="font-size:12.5px">${esc(s.length>mc?s.slice(0,mc-1)+'…':s)}</text>`});
+  if(cs.length>n)g+=`<text x="${xb-6}" y="${up?sy-8:sy+18}" text-anchor="end" style="fill:var(--sub);font-size:12px">+${cs.length-n} más</text>`});
+ el.innerHTML=`<svg role="img" aria-label="Diagrama de Ishikawa">${g}</svg>`};RO.observe(el);el._draw()}
 
 /* ---------- Datos: panel ---------- */
 V.datos.panel=()=>`<h2>Sus datos</h2>
@@ -540,7 +678,7 @@ function renderTabs(){$('#tabs').innerHTML=Object.entries(V).map(([k,v])=>`<a hr
 function renderPanel(){$('#panel').innerHTML=V[view].panel?V[view].panel():'';if(view==='datos'){$('#raw').value=RAW;bindData();renderCloud()}}
 function renderOut(){const o=$('#out');let r;try{r=V[view].run()}catch(e){o.innerHTML=`<p class="err">${esc(typeof e==='string'?e:'No se pudo calcular: '+(e.message||e))}</p>`;return}o.innerHTML=r.html;r.after&&r.after();addDownloads(o);const cb=$('#copyRes');if(cb)cb.onclick=()=>{const txt=tablesText(o,'\t');navigator.clipboard.writeText(txt).then(()=>toast('Tablas copiadas'),()=>toast('El navegador no permitió copiar'))}}
 function go(){const h=location.hash.slice(1);view=V[h]?h:'indice';$('#work').classList.toggle('wide',view==='indice');renderTabs();renderPanel();renderOut()}
-$('#panel').addEventListener('change',e=>{const id=e.target.id;if(!id||id==='file'||id==='raw')return;SEL[id]=e.target.type==='checkbox'?e.target.checked:e.target.value;store.set('sel',SEL);if(['c_type','t_type'].includes(id))renderPanel();renderOut()});
+$('#panel').addEventListener('change',e=>{const id=e.target.id;if(!id||id==='file'||id==='raw'||id.startsWith('pj_'))return;SEL[id]=e.target.type==='checkbox'?e.target.checked:e.target.value;store.set('sel',SEL);if(['c_type','t_type'].includes(id))renderPanel();renderOut()});
 window.addEventListener('hashchange',go);
 
 function bindData(){const ex=$('#exp');ex.hidden=!DL&&!LOCAL;ex.onclick=()=>saveFile(slug(SRC.replace(/\.\w+$/,''))+'.csv','\ufeff'+[DATA.cols,...DATA.rows].map(r=>r.map(v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join(',')).join('\n')).then(()=>toast('Archivo guardado'),dlErr);$('#apply').onclick=()=>{setData($('#raw').value,'Datos pegados');SEL={};store.set('sel',SEL);renderOut();toast('Datos cargados')};
