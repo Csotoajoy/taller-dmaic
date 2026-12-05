@@ -77,6 +77,20 @@ td.bad{color:var(--red);font-weight:700}
 .bar em{position:absolute;left:8px;top:4px;font-style:normal;font-weight:700;color:var(--ink)}
 @media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar>span{grid-column:1/-1}}
 .figbar{justify-content:flex-end;margin-top:-10px}.figbar button{min-height:36px;padding:4px 12px;font-size:14px}
+.work.wide{grid-template-columns:minmax(0,1fr)}.work.wide aside{display:none}
+.phases{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:1100px){.phases{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
+.ph{border-top:6px solid var(--ink);background:var(--panel);border-radius:4px 4px 12px 12px;padding:14px 14px 16px;display:grid;gap:10px;align-content:start}
+.ph:nth-child(odd){border-top-color:var(--yel)}
+.ph header{display:flex;gap:10px;align-items:baseline}.ph header b{font-size:44px;line-height:1;font-weight:800}.ph header span{font-size:20px;font-weight:800}
+.ph p{margin:0;font-size:14px}.ph .q{font-weight:700;font-size:15px}
+.tool{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 10px;font-weight:600;font-size:14px;min-height:44px;text-decoration:none}
+a.tool:hover{border-color:var(--ink)}a.tool small,.tool small{display:block;font-weight:500;color:var(--sub);font-size:13px}
+.tool.app{border-left:5px solid var(--ink)}.tool.con{border-style:dashed}.tool.mine{border-left:5px solid var(--yel)}
+.tool .x{float:right;min-height:28px;padding:0 8px;font-size:13px;margin:-2px -4px 0 6px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--sub)}.legend i{display:inline-block;width:22px;height:14px;border:1px solid var(--line);vertical-align:-2px;margin-right:6px;border-radius:3px}
+.addf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) auto;gap:10px;align-items:end}
+@media(max-width:700px){.addf{grid-template-columns:minmax(0,1fr)}}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -327,10 +341,10 @@ const nval=id=>{const v=val(id);return v===''||v===null?null:Number(v)};
 /* ---------- Vistas ---------- */
 const V={};
 const INFO={};
-V.datos={t:'Datos',ph:'Primer paso'};
+V.indice={t:'Índice DMAIC',ph:'Mapa del curso'};V.datos={t:'Datos',ph:'Primer paso'};
 V.desc={t:'Descriptiva',ph:'Medir'};V.norm={t:'Normalidad',ph:'Medir'};V.ctrl={t:'Gráficos de control',ph:'Controlar'};V.cap={t:'Capacidad',ph:'Medir · Controlar'};
 V.pareto={t:'Pareto',ph:'Definir · Analizar'};V.box={t:'Diagrama de caja',ph:'Analizar'};V.ttest={t:'Pruebas t',ph:'Analizar · Mejorar'};V.anova={t:'ANOVA',ph:'Analizar · Mejorar'};V.reg={t:'Regresión',ph:'Analizar'};V.grr={t:'Sistema de medición',ph:'Medir'};
-let view='datos';
+let view='indice';
 const info=(para,items)=>`<details class="info" open><summary>Cómo leer este resultado</summary><p class="note" style="margin-top:6px">${para}</p><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></details>`;
 const keyBox=(fig,txt)=>`<div class="key"><div class="slab">${fig}</div><p>${txt}</p></div>`;
 const copyBtn=`<div class="row"><button class="ghost" id="copyRes">Copiar tablas</button><span class="note">Se copian como texto con tabulaciones, listo para pegar en Excel.</span></div>`;
@@ -488,6 +502,24 @@ V.grr.run=()=>{const P=textCol(val('g_p')),O=textCol(val('g_o')),Yt=textCol(val(
   after:()=>{const all=r.means.flat();const cols=['var(--ink)','var(--blue)','var(--red)','#1f9d55','#b06d00','var(--sub)'];
    plot($('#f1'),{x:[0.5,r.p+.5],y:[Math.min(...all),Math.max(...all)],mr:90,label:'Interacción parte por operador',xticks:(a,b,nr)=>r.ps.map((s,i)=>({v:i+1,l:nr&&r.p>8&&i%2?'':String(s).slice(0,8)})),draw:(sx,sy,{W,m})=>{let g='';r.means.forEach((row,j)=>{const c=cols[j%cols.length];g+=poly(row.map((v,i)=>[sx(i+1),sy(v)]),c,'stroke-width="2"');row.forEach((v,i)=>g+=`<circle cx="${sx(i+1)}" cy="${sy(v)}" r="3.5" fill="${c}"/>`);g+=`<text x="${W-m.r+6}" y="${m.t+14+j*18}" style="fill:${c};font-weight:700">${esc(String(r.os[j]).slice(0,11))}</text>`});return g}})}}};
 
+
+/* ---------- Índice DMAIC ---------- */
+const PH=[
+ {k:'D',n:'Definir',o:'Delimitar el problema, el alcance y lo que el cliente considera crítico.',q:'¿Cuál es el problema y por qué importa?',e:'Acta del proyecto, SIPOC, CTQ, Y del proyecto.',t:[['c','Acta del proyecto (charter)','Problema, meta, alcance, equipo, beneficio'],['c','SIPOC','Proveedores, entradas, proceso, salidas, clientes'],['c','Voz del cliente → CTQ','Traducir necesidades en características medibles'],['a','Pareto','pareto','Priorizar el problema con datos'],['c','Mapa de proceso / VSM','Flujo actual, esperas y desperdicios']]},
+ {k:'M',n:'Medir',o:'Confirmar que se mide bien y establecer la línea base del desempeño.',q:'¿Cómo se comporta hoy el proceso?',e:'Plan de datos, R&R aceptable, línea base y capacidad inicial.',t:[['c','Plan de recolección de datos','Qué, cómo, cuándo y quién mide'],['a','Sistema de medición (R&R)','grr','¿El instrumento distingue las partes?'],['a','Estadística descriptiva','desc','Centro, dispersión e histograma'],['a','Normalidad','norm','Anderson-Darling y gráfica de probabilidad'],['a','Gráficos de control (línea base)','ctrl','¿Es estable antes de mejorar?'],['a','Capacidad inicial','cap','Cp, Cpk, PPM y nivel sigma']]},
+ {k:'A',n:'Analizar',o:'Identificar y comprobar con datos las causas raíz (las X que mueven la Y).',q:'¿Qué causa el problema?',e:'Causas raíz verificadas estadísticamente.',t:[['c','Diagrama de Ishikawa','Causas por 6M'],['c','5 porqués','Llegar a la causa raíz'],['a','Pareto de causas','pareto','Qué causas pesan más'],['a','Diagrama de caja','box','Comparar grupos de un vistazo'],['a','Pruebas t','ttest','¿Difieren dos grupos?'],['a','ANOVA + Tukey','anova','¿Difieren 3 o más grupos? ¿Cuáles?'],['a','Regresión y dispersión','reg','Cuánto influye X en Y'],['c','AMEF (FMEA)','Riesgo de cada modo de falla (NPR)']]},
+ {k:'I',n:'Mejorar',o:'Diseñar, probar e implementar soluciones a las causas raíz.',q:'¿Qué cambio lo resuelve y cómo lo probamos?',e:'Solución piloteada con mejora demostrada.',t:[['c','Lluvia de ideas y matriz de selección','Generar y priorizar soluciones'],['c','Diseño de experimentos (DOE)','Encontrar la mejor combinación de X'],['c','Poka-yoke','Prevenir el error en su origen'],['c','Prueba piloto','Probar en pequeño antes de escalar'],['a','Prueba t pareada (antes/después)','ttest','¿La mejora es real?'],['a','Capacidad después de la mejora','cap','Comparar contra la línea base']]},
+ {k:'C',n:'Controlar',o:'Sostener la ganancia y entregar el proceso al dueño.',q:'¿Cómo evitamos volver atrás?',e:'Plan de control, procedimientos y cierre del proyecto.',t:[['a','Gráficos de control','ctrl','Vigilar el proceso mejorado'],['a','Capacidad de seguimiento','cap','Confirmar que la mejora se mantiene'],['c','Plan de control','Qué se mide, límites, frecuencia, responsable'],['c','Procedimientos estándar y plan de reacción','Qué hacer ante una señal'],['c','Cierre y lecciones aprendidas','Beneficio validado y traspaso']]}];
+let MYT=store.get('mytools')||[];
+V.indice.run=()=>{const tool=x=>x[0]==='a'?`<a class="tool app" href="#${x[2]}">${esc(x[1])}<small>${esc(x[3])}</small></a>`:`<div class="tool con">${esc(x[1])}<small>${esc(x[2])}</small></div>`;
+ const mine=k=>MYT.map((m,i)=>[m,i]).filter(([m])=>m.f===k).map(([m,i])=>`<div class="tool mine"><button class="ghost x" data-rm="${i}" aria-label="Quitar">Quitar</button>${esc(m.n)}${m.d?`<small>${esc(m.d)}</small>`:''}</div>`).join('');
+ return{html:`<div class="legend"><span><i style="border-left:5px solid var(--ink)"></i>En esta herramienta: toque para abrir</span><span><i style="border-style:dashed"></i>Herramienta conceptual (se hace en papel, Excel o en equipo)</span><span><i style="border-left:5px solid var(--yel)"></i>Agregada por usted</span></div>
+ <div class="phases">${PH.map(p=>`<div class="ph"><header><b>${p.k}</b><span>${p.n}</span></header><p class="q">${p.q}</p><p>${p.o}</p>${p.t.map(tool).join('')}${mine(p.k)}<p class="note"><b>Entregables:</b> ${p.e}</p></div>`).join('')}</div>
+ <h3>Clasificar otra herramienta</h3><form class="addf" id="addT"><label>Herramienta<input type="text" id="tn" required maxlength="60" placeholder="Ej.: Matriz causa-efecto"></label><label>Fase<select id="tf">${PH.map(p=>`<option value="${p.k}">${p.n}</option>`).join('')}</select></label><label>Para qué sirve (opcional)<input type="text" id="td" maxlength="90"></label><button type="submit">Agregar</button></form>
+ <p class="note">Las herramientas que agregue se guardan en este navegador.</p>`,
+ after:()=>{$('#addT').onsubmit=e=>{e.preventDefault();const n=$('#tn').value.trim();if(!n)return;MYT.push({n,f:$('#tf').value,d:$('#td').value.trim()});store.set('mytools',MYT);renderOut();toast('Herramienta clasificada')};
+  $('#out').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{MYT.splice(+b.dataset.rm,1);store.set('mytools',MYT);renderOut()})}}};
+
 /* ---------- Datos: panel ---------- */
 V.datos.panel=()=>`<h2>Sus datos</h2>
  <p class="note">Copie un rango de Excel (con encabezados en la primera fila) y péguelo abajo, o suba un archivo CSV o Excel.</p>
@@ -505,9 +537,9 @@ V.datos.run=()=>{const ncols=DATA.cols.length,nrows=DATA.rows.length;
 
 /* ---------- Motor de render ---------- */
 function renderTabs(){$('#tabs').innerHTML=Object.entries(V).map(([k,v])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${v.t}<small>${v.ph}</small></a>`).join('')}
-function renderPanel(){$('#panel').innerHTML=V[view].panel();if(view==='datos'){$('#raw').value=RAW;bindData();renderCloud()}}
+function renderPanel(){$('#panel').innerHTML=V[view].panel?V[view].panel():'';if(view==='datos'){$('#raw').value=RAW;bindData();renderCloud()}}
 function renderOut(){const o=$('#out');let r;try{r=V[view].run()}catch(e){o.innerHTML=`<p class="err">${esc(typeof e==='string'?e:'No se pudo calcular: '+(e.message||e))}</p>`;return}o.innerHTML=r.html;r.after&&r.after();addDownloads(o);const cb=$('#copyRes');if(cb)cb.onclick=()=>{const txt=tablesText(o,'\t');navigator.clipboard.writeText(txt).then(()=>toast('Tablas copiadas'),()=>toast('El navegador no permitió copiar'))}}
-function go(){const h=location.hash.slice(1);view=V[h]?h:'datos';renderTabs();renderPanel();renderOut()}
+function go(){const h=location.hash.slice(1);view=V[h]?h:'indice';$('#work').classList.toggle('wide',view==='indice');renderTabs();renderPanel();renderOut()}
 $('#panel').addEventListener('change',e=>{const id=e.target.id;if(!id||id==='file'||id==='raw')return;SEL[id]=e.target.type==='checkbox'?e.target.checked:e.target.value;store.set('sel',SEL);if(['c_type','t_type'].includes(id))renderPanel();renderOut()});
 window.addEventListener('hashchange',go);
 
